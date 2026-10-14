@@ -1,0 +1,7 @@
+*.exe
+*.mdb
+*.dat
+objetivos.xml*
+github-access.bin
+Turnero_Surisan/lib/UglyToad.PdfPig.dll
+Turnero_Surisan/lib/UglyToad.PdfPig.Fonts.dll

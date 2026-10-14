@@ -1,0 +1,6 @@
+Surisan Nissan
+
+Extraer el paquete completo y ejecutar el archivo Instalar de esta carpeta.
+Objetivos: cargar reportes acumulados del 27 a la fecha. Cada carga reemplaza el período sin duplicar.
+Acceso GitHub: configurar una vez un token de lectura del repositorio privado. Se guarda cifrado en Windows.
+Buscar actualizaciones: descarga e instala las versiones publicadas de esta app. Conserva historial y objetivos.
