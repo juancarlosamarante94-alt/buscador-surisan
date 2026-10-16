@@ -49,6 +49,11 @@ jobs:
           $version = [regex]::Match((Get-Content -Raw "$root\Actualizaciones.cs"), 'AppVersion="([0-9.]+)"').Groups[1].Value
           if (!$version) { throw 'Falta versión' }
           "VERSION=$version" >> $env:GITHUB_ENV
+      - name: Probar instalador en Windows con ejecutables bloqueados
+        shell: powershell
+        run: |
+          & ./tests/InstallerTests.ps1
+          if ($LASTEXITCODE -ne 0) { throw 'Fallaron pruebas del instalador Surisan' }
       - name: Crear paquete
         shell: pwsh
         run: |
@@ -66,4 +71,11 @@ jobs:
           tag_name: v${{ env.VERSION }}
           name: Surisan Nissan v${{ env.VERSION }}
           files: Turnero_Surisan_Actualizacion.zip
+          body: |
+            Surisan 1.1.1: correccion de instalacion con acceso denegado al ejecutable anterior.
+            - Instala cada version en una carpeta nueva y actualiza el mismo acceso directo.
+            - No sobrescribe ni mueve ejecutables antiguos que Windows mantiene bloqueados.
+            - Conserva la carpeta datos con historial, objetivos y acceso de actualizacion.
+            - Mantiene el turnero Nissan y el modulo de Objetivos.
+            Pruebas reales en Windows: ejecutable bloqueado en raiz y app, actualizaciones sucesivas, primera instalacion y fallo sin perder datos.
           generate_release_notes: true
