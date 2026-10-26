@@ -31,13 +31,13 @@ jobs:
           $compiler = "$env:WINDIR/Microsoft.NET/Framework64/v4.0.30319/csc.exe"
           $refs = @('System.dll','System.Core.dll','System.Drawing.dll','System.Windows.Forms.dll','System.Xml.dll','System.Xml.Linq.dll','System.IO.Compression.dll','System.IO.Compression.FileSystem.dll','System.Web.Extensions.dll','System.Security.dll') + @(Get-ChildItem "$root/lib/*.dll" | ForEach-Object FullName)
           $argsRef = $refs | ForEach-Object { '/reference:' + $_ }
-          & $compiler /nologo /target:winexe "/out:$root\Turnero Surisan.exe" @argsRef "$root\TurneroSurisan.cs" "$root\Tools.cs" "$root\ObjetivosCore.cs" "$root\Objetivos.cs" "$root\Actualizaciones.cs"
+          & $compiler /nologo /target:winexe "/out:$root\Turnero Surisan.exe" @argsRef "$root\TurneroSurisan.cs" "$root\Tools.cs" "$root\ObjetivosCore.cs" "$root\Objetivos.cs" "$root\Actualizaciones.cs" "$root\GeneralCore.cs" "$root\GeneralPage.cs"
           if ($LASTEXITCODE -ne 0) { throw 'Error al compilar aplicación' }
           & $compiler /nologo /out:Tests.exe /reference:System.Core.dll /reference:System.Xml.dll /reference:System.Xml.Linq.dll /reference:System.IO.Compression.dll /reference:System.IO.Compression.FileSystem.dll "$root\ObjetivosCore.cs" (Join-Path $PWD 'tests\CoreTests.cs')
           if ($LASTEXITCODE -ne 0) { throw 'Error al compilar pruebas' }
           ./Tests.exe
           if ($LASTEXITCODE -ne 0) { throw 'Fallaron pruebas' }
-          & $compiler /nologo /main:UiSmoke /out:UiSmoke.exe @argsRef "$root\TurneroSurisan.cs" "$root\Tools.cs" "$root\ObjetivosCore.cs" "$root\Objetivos.cs" "$root\Actualizaciones.cs" (Join-Path $PWD 'tests\UiSmoke.cs')
+          & $compiler /nologo /main:UiSmoke /out:UiSmoke.exe @argsRef "$root\TurneroSurisan.cs" "$root\Tools.cs" "$root\ObjetivosCore.cs" "$root\Objetivos.cs" "$root\Actualizaciones.cs" "$root\GeneralCore.cs" "$root\GeneralPage.cs" (Join-Path $PWD 'tests\UiSmoke.cs')
           if ($LASTEXITCODE -ne 0) { throw 'Error al compilar prueba visual' }
           Get-ChildItem "$root/lib/*.dll" | Copy-Item -Destination .
           ./UiSmoke.exe
@@ -46,6 +46,15 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Error al compilar pruebas de actualización' }
           ./UpdateTests.exe
           if ($LASTEXITCODE -ne 0) { throw 'Fallaron pruebas de actualización' }
+          & $compiler /nologo /main:GeneralTests /out:GeneralTests.exe @argsRef "$root\TurneroSurisan.cs" "$root\Tools.cs" "$root\ObjetivosCore.cs" "$root\Objetivos.cs" "$root\Actualizaciones.cs" "$root\GeneralCore.cs" "$root\GeneralPage.cs" tests\GeneralTests.cs
+          if ($LASTEXITCODE -ne 0) { throw 'Error al compilar Objetivo general' }
+          ./GeneralTests.exe
+          if ($LASTEXITCODE -ne 0) { throw 'Fallaron pruebas de Objetivo general' }
+          foreach ($imageFile in @('objetivo-general-pantalla.png','objetivo-general-panel.png')) {
+            Write-Output ('GENERAL_IMAGE:' + $imageFile)
+            $encoded = [Convert]::ToBase64String([IO.File]::ReadAllBytes($imageFile))
+            for ($i=0; $i -lt $encoded.Length; $i+=4000) { Write-Output ('GENERAL_BASE64:' + $encoded.Substring($i,[Math]::Min(4000,$encoded.Length-$i))) }
+          }
           $version = [regex]::Match((Get-Content -Raw "$root\Actualizaciones.cs"), 'AppVersion="([0-9.]+)"').Groups[1].Value
           if (!$version) { throw 'Falta versión' }
           "VERSION=$version" >> $env:GITHUB_ENV
@@ -65,17 +74,25 @@ jobs:
           path: |
             Turnero_Surisan_Actualizacion.zip
             dashboard-verificado.png
+            objetivo-general-pantalla.png
+            objetivo-general-panel.png
       - uses: softprops/action-gh-release@v2
-        if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_dispatch' && inputs.publicar)
+        if: github.event_name == 'workflow_dispatch' && inputs.publicar
         with:
           tag_name: v${{ env.VERSION }}
           name: Surisan Nissan v${{ env.VERSION }}
-          files: Turnero_Surisan_Actualizacion.zip
+          files: |
+            Turnero_Surisan_Actualizacion.zip
+            objetivo-general-pantalla.png
+            objetivo-general-panel.png
           body: |
-            Surisan 1.1.1: correccion de instalacion con acceso denegado al ejecutable anterior.
-            - Instala cada version en una carpeta nueva y actualiza el mismo acceso directo.
-            - No sobrescribe ni mueve ejecutables antiguos que Windows mantiene bloqueados.
-            - Conserva la carpeta datos con historial, objetivos y acceso de actualizacion.
-            - Mantiene el turnero Nissan y el modulo de Objetivos.
-            Pruebas reales en Windows: ejecutable bloqueado en raiz y app, actualizaciones sucesivas, primera instalacion y fallo sin perder datos.
+            Surisan 1.2.0: nuevo Objetivo general por sucursal.
+            - Filtros de sucursales con tildes para seleccionar varias a la vez.
+            - Objetivos mensuales por sucursal, margen objetivo único e historial general separado.
+            - Totales calculados con las funciones existentes, sin modificar ObjetivosCore.cs.
+            - Panel de avances para copiar como imagen o guardar como PNG.
+            - Cierres del 27 al 26, importación repetida sin duplicados y sobreperformance sin tope.
+            - Se conservan la pestaña Objetivos y sus cargas y parámetros.
+            Validado en Windows con datos sintéticos. No incluye reportes comerciales ni DAT.
           generate_release_notes: true
+

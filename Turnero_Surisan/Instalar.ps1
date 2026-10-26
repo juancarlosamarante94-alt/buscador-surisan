@@ -36,7 +36,7 @@ try {
     $shell = New-Object -ComObject WScript.Shell
     # Business history, goals and credentials remain in installRoot/datos.
     # Do not copy, migrate, delete or overwrite that directory during upgrades.
-    $sourceFiles = @("TurneroSurisan.cs","Tools.cs","ObjetivosCore.cs","Objetivos.cs","Actualizaciones.cs")
+    $sourceFiles = @("TurneroSurisan.cs","Tools.cs","ObjetivosCore.cs","Objetivos.cs","Actualizaciones.cs","GeneralCore.cs","GeneralPage.cs")
     $sourceCode = ($sourceFiles | ForEach-Object { Get-Content -Raw -Encoding UTF8 (Join-Path $source $_) }) -join [Environment]::NewLine
     $version = [regex]::Match($sourceCode, 'AppVersion="([0-9.]+)"').Groups[1].Value
     if (!$version) { throw "No se encontro la version del programa." }
@@ -83,3 +83,4 @@ catch {
     }
     exit 1
 }
+
