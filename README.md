@@ -17,3 +17,14 @@ El botón **Buscar actualizaciones** consulta la última release del repositorio
 Los repositorios son privados. En **Acceso GitHub** se configura una sola vez un token con permiso **Contents: Read-only** limitado al repositorio de esta app. El token se cifra con DPAPI para el usuario de Windows, fuera de la carpeta de instalación; nunca se publica. La app funciona sin token para consultas y reportes; solo las actualizaciones privadas lo requieren. Si el token vence o se revoca, se vuelve a configurar. No se guardan credenciales en código ni en releases.
 
 El workflow de Windows valida cálculos, interfaz y almacenamiento cifrado; publica la release de la versión indicada en Actualizaciones.cs después de completar las pruebas. Las actualizaciones no modifican datos de otra app.
+
+
+## Objetivo general por sucursal
+
+La pestaña **Objetivo general** carga reportes de toda la marca y permite seleccionar varias sucursales con tildes. Los nombres se detectan desde el código de concesionario, código de sucursal y taller del reporte; se pueden editar en **Objetivos por sucursal**. Cada sucursal tiene un objetivo mensual en pesos y el cierre usa un margen objetivo único. Los objetivos se guardan por sucursal y mes.
+
+Para usarla: elegir el cierre (mes/año), cargar el reporte de la marca, completar los objetivos y tildar las sucursales a comparar. **Generar panel de avances** permite copiar una imagen o guardarla en PNG, con el total solo de las sucursales seleccionadas. Los importes se muestran sin IVA y el margen total se calcula con utilidad total dividida por venta total, utilizando el núcleo existente. Si faltan objetivos seleccionados, el avance total queda pendiente.
+
+Las cargas generales y sus objetivos se guardan en `datos/general`, separados de la pestaña Objetivos existente. La inclusión de Interno, Garantía y Cortesía se toma de los parámetros existentes. Se respetan los cierres del 27 al 26. Por defecto se ignoran filas de otros cierres; se pueden importar explícitamente para conservar historial. Cada carga reemplaza el cierre importado, sin sumar duplicados. El reporte debe incluir todas las sucursales que se quieran conservar para ese cierre.
+
+Las pruebas de Windows comprueban filtros múltiples, tickets únicos, NC, margen ponderado, objetivos persistentes, sobreperformance, objetivos incompletos, aislamiento del historial original y exportación PNG con cinco sucursales e importes grandes. Las imágenes de demostración tienen datos ficticios. No se publica ningún reporte comercial.
