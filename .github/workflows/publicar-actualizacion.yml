@@ -103,7 +103,7 @@ jobs:
           $manifest.Save((Join-Path $root 'paquete.xml'))
           Compress-Archive Turnero_Surisan Turnero_Surisan_Actualizacion.zip
           $compiler = "$env:WINDIR/Microsoft.NET/Framework64/v4.0.30319/csc.exe"
-          & $compiler /nologo /target:exe /out:InstalledSmoke.exe /reference:System.Core.dll /reference:System.Windows.Forms.dll /reference:System.Drawing.dll /reference:System.Xml.dll /reference:System.Xml.Linq.dll /reference:System.IO.Compression.dll /reference:System.IO.Compression.FileSystem.dll tests/InstalledSmoke.cs
+          & $compiler /nologo /target:exe /out:InstalledSmoke.exe /reference:System.Core.dll /reference:System.Windows.Forms.dll /reference:System.Drawing.dll /reference:System.Xml.dll /reference:System.Xml.Linq.dll /reference:System.IO.Compression.dll /reference:System.IO.Compression.FileSystem.dll (Join-Path $PWD 'tests\InstalledSmoke.cs')
           if ($LASTEXITCODE -ne 0) { throw 'No compilan pruebas aisladas del ejecutable instalado' }
       - name: Probar ZIP publicado como instalacion nueva y actualizacion
         shell: powershell

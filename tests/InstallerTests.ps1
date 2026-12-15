@@ -11,6 +11,12 @@ New-Item -ItemType Directory -Path $smokeDir | Out-Null
 Copy-Item -LiteralPath (Join-Path $repoRoot 'InstalledSmoke.exe') -Destination $smokeDir
 [xml]$manifest = Get-Content -Raw -LiteralPath (Join-Path $package 'paquete.xml')
 $version = [string]$manifest.SurisanPackage.version
+# Reproduce Windows marking downloaded ZIP contents as coming from Internet.
+foreach ($file in @($manifest.SurisanPackage.File)) {
+    $name = [string]$file.name
+    $relative = if ([IO.Path]::GetExtension($name) -eq '.dll') { 'lib\' + $name } else { $name }
+    Set-Content -LiteralPath (Join-Path $package $relative) -Stream Zone.Identifier -Value "[ZoneTransfer]`r`nZoneId=3"
+}
 $root = Join-Path $fixture 'Turnero Surisan'
 $desktop = Join-Path $fixture 'Desktop'
 $old = Join-Path $root 'app'
@@ -37,6 +43,7 @@ function Test-Installed([string]$exe) {
     $directory = Split-Path -Parent $exe
     foreach ($file in @($manifest.SurisanPackage.File)) {
         Assert ((Get-FileHash -LiteralPath (Join-Path $directory ([string]$file.name))).Hash -eq [string]$file.sha256) ('Archivo instalado incorrecto: ' + $file.name)
+        Assert (!(Get-Item -LiteralPath (Join-Path $directory ([string]$file.name)) -Stream Zone.Identifier -ErrorAction SilentlyContinue)) 'La copia instalada sigue marcada como descarga bloqueada'
     }
 }
 function Read-Active {

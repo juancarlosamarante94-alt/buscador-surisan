@@ -85,6 +85,8 @@ try {
         if ((Get-FileHash -LiteralPath $target -Algorithm SHA256).Hash -ne [string]$file.sha256) {
             throw ('No se pudo verificar el archivo instalado: ' + $name)
         }
+        # Only the verified new copy is unblocked; previous files are untouched.
+        Unblock-File -LiteralPath $target
     }
     Copy-Item -LiteralPath (Join-Path $source 'paquete.xml') -Destination $destination
     $exe = Join-Path $destination "Turnero Surisan.exe"
