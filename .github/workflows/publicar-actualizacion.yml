@@ -18,6 +18,13 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Auditar ausencia de datos privados
+        shell: pwsh
+        run: |
+          if (@(git ls-files | Where-Object { $_ -match '(?i)\.dat$' }).Count -gt 0) { throw 'No publicar bases DAT' }
+          if (@(git rev-list --objects --all | Where-Object { $_ -match '(?i)\.dat$' }).Count -gt 0) { throw 'No publicar DAT del historial' }
       - name: Reconstruir dependencias y compilar
         shell: pwsh
         run: |
@@ -28,25 +35,42 @@ jobs:
           }
           if ((git hash-object "$root/lib/UglyToad.PdfPig.Fonts.dll") -ne '2e1b9817fdef5820a9c5e59d09ee8ec0cc2c079d') { throw 'Fonts DLL inválida' }
           if ((git hash-object "$root/lib/UglyToad.PdfPig.dll") -ne '3c6a850a2bab06cc534ea7ba168b59b895243254') { throw 'PdfPig DLL inválida' }
+          $dep = Join-Path $env:RUNNER_TEMP 'surisan-excel'
+          Invoke-WebRequest 'https://api.nuget.org/v3-flatcontainer/exceldatareader/3.8.0/exceldatareader.3.8.0.nupkg' -OutFile "$dep.zip"
+          Expand-Archive "$dep.zip" $dep -Force
+          Copy-Item "$dep/lib/net462/ExcelDataReader.dll" "$root/lib/ExcelDataReader.dll"
           $compiler = "$env:WINDIR/Microsoft.NET/Framework64/v4.0.30319/csc.exe"
-          $refs = @('System.dll','System.Core.dll','System.Drawing.dll','System.Windows.Forms.dll','System.Xml.dll','System.Xml.Linq.dll','System.IO.Compression.dll','System.IO.Compression.FileSystem.dll','System.Web.Extensions.dll','System.Security.dll') + @(Get-ChildItem "$root/lib/*.dll" | ForEach-Object FullName)
+          $refs = @('System.dll','System.Core.dll','System.Drawing.dll','System.Windows.Forms.dll','System.Xml.dll','System.Xml.Linq.dll','System.IO.Compression.dll','System.IO.Compression.FileSystem.dll','System.Web.Extensions.dll','System.Security.dll','System.Data.dll') + @(Get-ChildItem "$root/lib/*.dll" | ForEach-Object FullName)
           $argsRef = $refs | ForEach-Object { '/reference:' + $_ }
-          & $compiler /nologo /target:winexe "/out:$root\Turnero Surisan.exe" @argsRef "$root\TurneroSurisan.cs" "$root\Tools.cs" "$root\ObjetivosCore.cs" "$root\Objetivos.cs" "$root\Actualizaciones.cs" "$root\GeneralCore.cs" "$root\GeneralPage.cs"
+          & $compiler /nologo /target:winexe "/out:$root\Turnero Surisan.exe" @argsRef "$root\TurneroSurisan.cs" "$root\Tools.cs" "$root\ObjetivosCore.cs" "$root\Objetivos.cs" "$root\Actualizaciones.cs" "$root\GeneralCore.cs" "$root\GeneralPage.cs" "$root\AgendaCore.cs" "$root\AgendaImport.cs" "$root\AgendaPrint.cs" "$root\AgendaPage.cs" "$root\AgendaUi.cs"
           if ($LASTEXITCODE -ne 0) { throw 'Error al compilar aplicación' }
           & $compiler /nologo /out:Tests.exe /reference:System.Core.dll /reference:System.Xml.dll /reference:System.Xml.Linq.dll /reference:System.IO.Compression.dll /reference:System.IO.Compression.FileSystem.dll "$root\ObjetivosCore.cs" (Join-Path $PWD 'tests\CoreTests.cs')
           if ($LASTEXITCODE -ne 0) { throw 'Error al compilar pruebas' }
           ./Tests.exe
           if ($LASTEXITCODE -ne 0) { throw 'Fallaron pruebas' }
-          & $compiler /nologo /main:UiSmoke /out:UiSmoke.exe @argsRef "$root\TurneroSurisan.cs" "$root\Tools.cs" "$root\ObjetivosCore.cs" "$root\Objetivos.cs" "$root\Actualizaciones.cs" "$root\GeneralCore.cs" "$root\GeneralPage.cs" (Join-Path $PWD 'tests\UiSmoke.cs')
+          & $compiler /nologo /main:UiSmoke /out:UiSmoke.exe @argsRef "$root\TurneroSurisan.cs" "$root\Tools.cs" "$root\ObjetivosCore.cs" "$root\Objetivos.cs" "$root\Actualizaciones.cs" "$root\GeneralCore.cs" "$root\GeneralPage.cs" "$root\AgendaCore.cs" "$root\AgendaImport.cs" "$root\AgendaPrint.cs" "$root\AgendaPage.cs" "$root\AgendaUi.cs" (Join-Path $PWD 'tests\UiSmoke.cs')
           if ($LASTEXITCODE -ne 0) { throw 'Error al compilar prueba visual' }
           Get-ChildItem "$root/lib/*.dll" | Copy-Item -Destination .
+          & $compiler /nologo /main:AgendaTests /out:AgendaTests.exe @argsRef "$root\TurneroSurisan.cs" "$root\Tools.cs" "$root\ObjetivosCore.cs" "$root\Objetivos.cs" "$root\Actualizaciones.cs" "$root\GeneralCore.cs" "$root\GeneralPage.cs" "$root\AgendaCore.cs" "$root\AgendaImport.cs" "$root\AgendaPrint.cs" "$root\AgendaPage.cs" "$root\AgendaUi.cs" tests\AgendaTests.cs
+          if ($LASTEXITCODE -ne 0) { throw 'No compilan las pruebas de Agenda Surisan' }
+          ./AgendaTests.exe
+          if ($LASTEXITCODE -ne 0) { throw 'Fallaron las pruebas de Agenda Surisan' }
+          foreach ($imageFile in @('agenda-demo.png','agenda-impresion-demo.png')) {
+            Write-Output ('AGENDA_IMAGE:' + $imageFile)
+            $encoded = [Convert]::ToBase64String([IO.File]::ReadAllBytes($imageFile))
+            for ($i=0; $i -lt $encoded.Length; $i+=4000) { Write-Output ('AGENDA_BASE64:' + $encoded.Substring($i,[Math]::Min(4000,$encoded.Length-$i))) }
+          }
+          & $compiler /nologo /main:WheelTests /out:WheelTests.exe @argsRef "$root\TurneroSurisan.cs" "$root\Tools.cs" "$root\ObjetivosCore.cs" "$root\Objetivos.cs" "$root\Actualizaciones.cs" "$root\GeneralCore.cs" "$root\GeneralPage.cs" "$root\AgendaCore.cs" "$root\AgendaImport.cs" "$root\AgendaPrint.cs" "$root\AgendaPage.cs" "$root\AgendaUi.cs" tests\WheelTests.cs
+          if ($LASTEXITCODE -ne 0) { throw 'No compilan las pruebas de rueda Surisan' }
+          ./WheelTests.exe
+          if ($LASTEXITCODE -ne 0) { throw 'Fallaron las pruebas de rueda Surisan' }
           ./UiSmoke.exe
           if ($LASTEXITCODE -ne 0) { throw 'Error al abrir dashboard WinForms' }
           & $compiler /nologo /main:UpdateTests /out:UpdateTests.exe @argsRef "$root\Actualizaciones.cs" tests\UpdateTests.cs
           if ($LASTEXITCODE -ne 0) { throw 'Error al compilar pruebas de actualización' }
           ./UpdateTests.exe
           if ($LASTEXITCODE -ne 0) { throw 'Fallaron pruebas de actualización' }
-          & $compiler /nologo /main:GeneralTests /out:GeneralTests.exe @argsRef "$root\TurneroSurisan.cs" "$root\Tools.cs" "$root\ObjetivosCore.cs" "$root\Objetivos.cs" "$root\Actualizaciones.cs" "$root\GeneralCore.cs" "$root\GeneralPage.cs" tests\GeneralTests.cs
+          & $compiler /nologo /main:GeneralTests /out:GeneralTests.exe @argsRef "$root\TurneroSurisan.cs" "$root\Tools.cs" "$root\ObjetivosCore.cs" "$root\Objetivos.cs" "$root\Actualizaciones.cs" "$root\GeneralCore.cs" "$root\GeneralPage.cs" "$root\AgendaCore.cs" "$root\AgendaImport.cs" "$root\AgendaPrint.cs" "$root\AgendaPage.cs" "$root\AgendaUi.cs" tests\GeneralTests.cs
           if ($LASTEXITCODE -ne 0) { throw 'Error al compilar Objetivo general' }
           ./GeneralTests.exe
           if ($LASTEXITCODE -ne 0) { throw 'Fallaron pruebas de Objetivo general' }
@@ -73,26 +97,33 @@ jobs:
           name: Surisan-Objetivos
           path: |
             Turnero_Surisan_Actualizacion.zip
+            agenda-demo.png
+            agenda-impresion-demo.png
             dashboard-verificado.png
             objetivo-general-pantalla.png
             objetivo-general-panel.png
       - uses: softprops/action-gh-release@v2
-        if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_dispatch' && inputs.publicar)
+        if: false
         with:
           tag_name: v${{ env.VERSION }}
           name: Surisan Nissan v${{ env.VERSION }}
           files: |
             Turnero_Surisan_Actualizacion.zip
+            agenda-demo.png
+            agenda-impresion-demo.png
             objetivo-general-pantalla.png
             objetivo-general-panel.png
           body: |
-            Surisan 1.2.0: nuevo Objetivo general por sucursal.
-            - Filtros de sucursales con tildes para seleccionar varias a la vez.
-            - Objetivos mensuales por sucursal, margen objetivo único e historial general separado.
-            - Totales calculados con las funciones existentes, sin modificar ObjetivosCore.cs.
-            - Panel de avances para copiar como imagen o guardar como PNG.
-            - Cierres del 27 al 26, importación repetida sin duplicados y sobreperformance sin tope.
-            - Se conservan la pestaña Objetivos y sus cargas y parámetros.
-            Validado en Windows con datos sintéticos. No incluye reportes comerciales ni DAT.
+            Surisan 1.3.0: nueva Agenda compartida copiada de App taller.
+            - Carpeta por defecto separada: agenda nueva app/surisan.
+            - Lista general, asesor opcional, registro de quién carga, estados y reprogramación.
+            - Carga manual de clientes y vehículos, sin búsquedas ni bases DAT.
+            - Importación de varios reportes XLS/XLSX Reserva de turnos, sin duplicar reservas.
+            - Bloqueo entre usuarios, respaldo verificado y recuperación sin modificar permisos del servidor.
+            - Impresión y vista previa A4 con el formato de Agenda de App taller y altura ajustable.
+            - Rueda vertical sobre tablas y barras; Shift + rueda para columnas.
+            - Historial de agenda separado de Autosur y de los objetivos de Surisan.
+            Pruebas en Windows con datos ficticios; instalador sin DAT y sin alterar fórmulas existentes.
           generate_release_notes: true
+
 

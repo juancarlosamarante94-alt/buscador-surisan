@@ -4,3 +4,13 @@ Extraer el paquete completo y ejecutar el archivo Instalar de esta carpeta.
 Objetivos: cargar reportes acumulados del 27 a la fecha. Cada carga reemplaza el período sin duplicar.
 Acceso GitHub: configurar una vez un token de lectura del repositorio privado. Se guarda cifrado en Windows.
 Buscar actualizaciones: descarga e instala las versiones publicadas de esta app. Conserva historial y objetivos.
+
+
+Agenda (1.3.0): carpeta compartida inicial
+T:\SHAR-REN\JUAN AMARANTE\agenda nueva app\surisan
+Usar la misma carpeta en todos los puestos. Configurar agenda permite cambiarla y probar acceso.
+Importa varios reportes XLS/XLSX Reserva de turnos de Autológica. Vacíos = disponibles.
+Carga manual de cliente/vehículo sin bases ni búsquedas. Asesor opcional, registro de quién carga.
+Permite editar, cancelar, reprogramar, consultar historial e imprimir con vista previa y altura ajustable.
+Rueda del mouse: filas; Shift + rueda: columnas.
+Los turnos de Surisan están separados de Autosur. No se modifican fórmulas ni historial de objetivos.

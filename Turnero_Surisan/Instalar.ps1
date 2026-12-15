@@ -36,7 +36,7 @@ try {
     $shell = New-Object -ComObject WScript.Shell
     # Business history, goals and credentials remain in installRoot/datos.
     # Do not copy, migrate, delete or overwrite that directory during upgrades.
-    $sourceFiles = @("TurneroSurisan.cs","Tools.cs","ObjetivosCore.cs","Objetivos.cs","Actualizaciones.cs","GeneralCore.cs","GeneralPage.cs")
+    $sourceFiles = @("TurneroSurisan.cs","Tools.cs","ObjetivosCore.cs","Objetivos.cs","Actualizaciones.cs","GeneralCore.cs","GeneralPage.cs","AgendaCore.cs","AgendaImport.cs","AgendaPrint.cs","AgendaPage.cs","AgendaUi.cs")
     $sourceCode = ($sourceFiles | ForEach-Object { Get-Content -Raw -Encoding UTF8 (Join-Path $source $_) }) -join [Environment]::NewLine
     $version = [regex]::Match($sourceCode, 'AppVersion="([0-9.]+)"').Groups[1].Value
     if (!$version) { throw "No se encontro la version del programa." }
@@ -48,7 +48,7 @@ try {
     Copy-Item -LiteralPath (Join-Path $source "feriados-2026.txt") -Destination $destination
     Copy-Item -Path (Join-Path $source "lib\*.dll") -Destination $destination
     $exe = Join-Path $destination "Turnero Surisan.exe"
-    $references = @("System.Windows.Forms", "System.Drawing", "System.Core", "System.Xml", "System.Xml.Linq", "System.IO.Compression", "System.IO.Compression.FileSystem", "System.Web.Extensions", "System.Security") +
+    $references = @("System.Windows.Forms", "System.Drawing", "System.Core", "System.Xml", "System.Xml.Linq", "System.IO.Compression", "System.IO.Compression.FileSystem", "System.Web.Extensions", "System.Security", "System.Data") +
                   @(Get-ChildItem (Join-Path $destination "*.dll") | ForEach-Object FullName)
     Add-Type -TypeDefinition $sourceCode -Language CSharp -ReferencedAssemblies $references -OutputAssembly $exe -OutputType WindowsApplication
     if (!(Test-Path -LiteralPath $exe)) { throw "No se pudo generar la aplicacion nueva." }
@@ -83,4 +83,5 @@ catch {
     }
     exit 1
 }
+
 

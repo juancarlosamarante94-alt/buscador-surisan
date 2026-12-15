@@ -1,7 +1,7 @@
 namespace TurneroSurisan {
 using System;using System.Collections.Generic;using System.Diagnostics;using System.Drawing;using System.Globalization;using System.IO;using System.IO.Compression;using System.Linq;using System.Net;using System.Security.Cryptography;using System.Text;using System.Threading.Tasks;using System.Web.Script.Serialization;using System.Windows.Forms;
 public static class UpdateManager {
- public const string AppVersion="1.2.0";
+ public const string AppVersion="1.3.0";
  public const string Repository="juancarlosamarante94-alt/buscador-surisan";
  public const string PackageName="Turnero_Surisan_Actualizacion.zip";
  public const string PackageFolder="Turnero_Surisan";
@@ -34,4 +34,5 @@ public static class UpdateManager {
  }catch(WebException){MessageBox.Show(owner,"No se pudo descargar la actualización. Revisá Internet, el permiso de lectura y que exista una versión publicada.","Actualizaciones",MessageBoxButtons.OK,MessageBoxIcon.Warning);}catch(Exception ex){MessageBox.Show(owner,ex.Message,"Actualizaciones",MessageBoxButtons.OK,MessageBoxIcon.Error);}finally{if(!button.IsDisposed){button.Enabled=true;button.Text="Buscar actualizaciones";}}}
 }
 }
+
 

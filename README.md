@@ -28,3 +28,25 @@ Para usarla: elegir el cierre (mes/año), cargar el reporte de la marca, complet
 Las cargas generales y sus objetivos se guardan en `datos/general`, separados de la pestaña Objetivos existente. La inclusión de Interno, Garantía y Cortesía se toma de los parámetros existentes. Se respetan los cierres del 27 al 26. Por defecto se ignoran filas de otros cierres; se pueden importar explícitamente para conservar historial. Cada carga reemplaza el cierre importado, sin sumar duplicados. El reporte debe incluir todas las sucursales que se quieran conservar para ese cierre.
 
 Las pruebas de Windows comprueban filtros múltiples, tickets únicos, NC, margen ponderado, objetivos persistentes, sobreperformance, objetivos incompletos, aislamiento del historial original y exportación PNG con cinco sucursales e importes grandes. Las imágenes de demostración tienen datos ficticios. No se publica ningún reporte comercial.
+
+
+## Agenda compartida — versión 1.3.0
+
+Nueva pestaña **Agenda**, con las funciones de Agenda de App taller. Carpeta inicial:
+
+```text
+T:\SHAR-REN\JUAN AMARANTE\agenda nueva app\surisan
+```
+
+Todos los puestos deben usar esta misma carpeta. Se puede cambiar y probar desde **Configurar agenda**. La configuración local, los turnos y su historial están separados de Autosur. La aplicación rechaza un archivo de agenda de Autosur si se elige su carpeta por error.
+
+- Importar varios archivos XLS/XLSX originales de **Reserva de turnos** de Autológica; las filas vacías se muestran como horarios disponibles. Reimportar los mismos archivos no duplica reservas ni restaura cancelaciones.
+- Lista general por día y sucursal, horarios disponibles y ocupados, nuevo turno, edición, cancelación, reprogramación e historial.
+- Cliente y vehículo se cargan manualmente o desde el reporte. Surisan no incorpora búsquedas de clientes/vehículos ni depende de bases DAT. El asesor es opcional y se registra quién carga o modifica cada turno.
+- Bloqueo compartido y control de revisiones para evitar que dos puestos ocupen el mismo horario o sobrescriban cambios recientes. Respaldo verificado y recuperación de guardados interrumpidos, sin cambiar permisos de Windows.
+- Vista previa con cierre mediante botón o Escape e impresión A4 con el formato de Agenda de App taller, altura ajustable y continuidad de observaciones extensas. El conversor Turnero Nissan conserva su impresión original.
+- Rueda del mouse sobre tablas y barras; Shift + rueda desplaza las columnas.
+
+Trelew se abre por defecto. Los horarios iniciales son los de Agenda de App taller; el reporte incorpora sus posiciones por fecha y sucursal. Las sucursales adicionales están disponibles en la configuración. Los objetivos y sus fórmulas no cambian.
+
+Validación automática en Windows con datos ficticios: XLS/XLSX, reimportación, edición manual sin bases, cuatro usuarios concurrentes, conflictos de edición, separación de marcas y sucursales, permisos limitados, recuperación, impresión, rueda y actualización conservando datos anteriores. El acceso a la carpeta corporativa debe comprobarse desde cada puesto con **Probar carpeta**.
