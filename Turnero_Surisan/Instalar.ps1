@@ -15,6 +15,40 @@ $destination = $null
 $activated = $false
 Set-Location ([IO.Path]::GetTempPath())
 
+function Read-VerifiedPackage {
+    $manifestPath = Join-Path $source 'paquete.xml'
+    if (!(Test-Path -LiteralPath $manifestPath -PathType Leaf)) {
+        throw 'El paquete esta incompleto. Descarga Turnero_Surisan_Actualizacion.zip desde la release y extrae todo el ZIP en una carpeta nueva. No uses Source code ni mezcles versiones.'
+    }
+    [xml]$manifest = [IO.File]::ReadAllText($manifestPath)
+    if ($manifest.DocumentElement.Name -ne 'SurisanPackage' -or $manifest.SurisanPackage.schema -ne '1' -or $manifest.SurisanPackage.version -notmatch '^\d+\.\d+\.\d+$') {
+        throw 'El paquete no corresponde a una version instalable de Surisan.'
+    }
+    $files = @($manifest.SurisanPackage.File)
+    $required = @('Turnero Surisan.exe','UglyToad.PdfPig.dll','UglyToad.PdfPig.Core.dll','UglyToad.PdfPig.Fonts.dll','UglyToad.PdfPig.Tokens.dll','UglyToad.PdfPig.Tokenization.dll','ExcelDataReader.dll','icono_surisan.ico','feriados-2026.txt')
+    $names = @{}
+    foreach ($file in $files) {
+        $name = [string]$file.name
+        if (!$name -or $name -match '[\\/:]' -or $name -in @('.','..') -or $names.ContainsKey($name) -or [string]$file.sha256 -notmatch '^[a-fA-F0-9]{64}$') {
+            throw 'El listado de archivos del paquete es invalido.'
+        }
+        $names[$name] = $true
+        $relative = if ([IO.Path]::GetExtension($name) -eq '.dll') { 'lib\' + $name } else { $name }
+        $path = Join-Path $source $relative
+        if (!(Test-Path -LiteralPath $path -PathType Leaf)) {
+            throw ('Falta el archivo ' + $relative + '. Extrae completo el ZIP de actualizacion en una carpeta nueva.')
+        }
+        if ((Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash -ne [string]$file.sha256) {
+            throw ('El archivo ' + $relative + ' no coincide con esta version. Descarga y extrae nuevamente el ZIP completo, sin mezclar carpetas anteriores.')
+        }
+    }
+    foreach ($name in $required) {
+        if (!$names.ContainsKey($name)) { throw ('El paquete no incluye una dependencia requerida: ' + $name) }
+    }
+    [Reflection.AssemblyName]::GetAssemblyName((Join-Path $source 'Turnero Surisan.exe')) | Out-Null
+    return $manifest
+}
+
 function Stop-TurneroSurisan {
     $deadline = (Get-Date).AddSeconds(20)
     do {
@@ -30,28 +64,30 @@ function Stop-TurneroSurisan {
 }
 
 try {
+    # Verify the complete release before stopping or touching an existing installation.
+    $packageManifest = Read-VerifiedPackage
+    $version = [string]$packageManifest.SurisanPackage.version
     New-Item -ItemType Directory -Force -Path $installRoot | Out-Null
     New-Item -ItemType Directory -Force -Path $desktop | Out-Null
     Stop-TurneroSurisan
     $shell = New-Object -ComObject WScript.Shell
     # Business history, goals and credentials remain in installRoot/datos.
     # Do not copy, migrate, delete or overwrite that directory during upgrades.
-    $sourceFiles = @("TurneroSurisan.cs","Tools.cs","ObjetivosCore.cs","Objetivos.cs","Actualizaciones.cs","GeneralCore.cs","GeneralPage.cs","AgendaCore.cs","AgendaImport.cs","AgendaPrint.cs","AgendaPage.cs","AgendaUi.cs")
-    $sourceCode = ($sourceFiles | ForEach-Object { Get-Content -Raw -Encoding UTF8 (Join-Path $source $_) }) -join [Environment]::NewLine
-    $version = [regex]::Match($sourceCode, 'AppVersion="([0-9.]+)"').Groups[1].Value
-    if (!$version) { throw "No se encontro la version del programa." }
-    # Build in its final, unique directory. No old directory is renamed or
-    # removed, and DLLs loaded by the compiler do not need to be moved either.
+    # Install the executable built and tested on Windows by GitHub Actions.
+    # Never compile source code or resolve compiler references on the user's PC.
     $destination = Join-Path (Join-Path $installRoot "versiones") ("v" + $version + "_" + (Get-Date -Format "yyyyMMddHHmmssfff") + "_" + [Guid]::NewGuid().ToString("N"))
     New-Item -ItemType Directory -Force -Path $destination | Out-Null
-    Copy-Item -LiteralPath (Join-Path $source "icono_surisan.ico") -Destination $destination
-    Copy-Item -LiteralPath (Join-Path $source "feriados-2026.txt") -Destination $destination
-    Copy-Item -Path (Join-Path $source "lib\*.dll") -Destination $destination
+    foreach ($file in @($packageManifest.SurisanPackage.File)) {
+        $name = [string]$file.name
+        $relative = if ([IO.Path]::GetExtension($name) -eq '.dll') { 'lib\' + $name } else { $name }
+        $target = Join-Path $destination $name
+        Copy-Item -LiteralPath (Join-Path $source $relative) -Destination $target
+        if ((Get-FileHash -LiteralPath $target -Algorithm SHA256).Hash -ne [string]$file.sha256) {
+            throw ('No se pudo verificar el archivo instalado: ' + $name)
+        }
+    }
+    Copy-Item -LiteralPath (Join-Path $source 'paquete.xml') -Destination $destination
     $exe = Join-Path $destination "Turnero Surisan.exe"
-    $references = @("System.Windows.Forms", "System.Drawing", "System.Core", "System.Xml", "System.Xml.Linq", "System.IO.Compression", "System.IO.Compression.FileSystem", "System.Web.Extensions", "System.Security", "System.Data") +
-                  @(Get-ChildItem (Join-Path $destination "*.dll") | ForEach-Object FullName)
-    Add-Type -TypeDefinition $sourceCode -Language CSharp -ReferencedAssemblies $references -OutputAssembly $exe -OutputType WindowsApplication
-    if (!(Test-Path -LiteralPath $exe)) { throw "No se pudo generar la aplicacion nueva." }
     $shortcut = $shell.CreateShortcut($shortcutPath)
     $shortcut.TargetPath = $exe
     $shortcut.WorkingDirectory = $destination

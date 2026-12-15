@@ -50,3 +50,9 @@ Todos los puestos deben usar esta misma carpeta. Se puede cambiar y probar desde
 Trelew se abre por defecto. Los horarios iniciales son los de Agenda de App taller; el reporte incorpora sus posiciones por fecha y sucursal. Las sucursales adicionales están disponibles en la configuración. Los objetivos y sus fórmulas no cambian.
 
 Validación automática en Windows con datos ficticios: XLS/XLSX, reimportación, edición manual sin bases, cuatro usuarios concurrentes, conflictos de edición, separación de marcas y sucursales, permisos limitados, recuperación, impresión, rueda y actualización conservando datos anteriores. El acceso a la carpeta corporativa debe comprobarse desde cada puesto con **Probar carpeta**.
+
+## Instalador 1.3.1
+
+El instalador copia el ejecutable ya compilado y sus DLL verificadas mediante SHA-256; no compila C# en las computadoras de taller. Valida el paquete completo antes de cerrar la app anterior. Si faltan archivos o se mezclan versiones, informa el nombre y mantiene la instalación activa.
+
+Descargar **Turnero_Surisan_Actualizacion.zip** de la release (no **Source code**), extraer completo en una carpeta nueva y ejecutar **Instalar Turnero Surisan.cmd**. Sirve para actualizar una instalación anterior y para instalar de cero; conserva el historial, los objetivos, la configuración de Agenda y el acceso directo. No hace falta desinstalar ni borrar carpetas anteriores. Las pruebas de Windows extraen el ZIP final e instalan desde él; ejecutan el PDF y el XLSX ficticios desde el programa instalado en procesos aislados.

@@ -82,16 +82,34 @@ jobs:
           $version = [regex]::Match((Get-Content -Raw "$root\Actualizaciones.cs"), 'AppVersion="([0-9.]+)"').Groups[1].Value
           if (!$version) { throw 'Falta versión' }
           "VERSION=$version" >> $env:GITHUB_ENV
-      - name: Probar instalador en Windows con ejecutables bloqueados
+      - name: Crear y verificar paquete compilado
+        shell: pwsh
+        run: |
+          if (Test-Path Turnero_Surisan/objetivos.xml) { throw 'No publicar datos comerciales' }
+          $root = Join-Path $PWD 'Turnero_Surisan'
+          $manifest = [xml]'<SurisanPackage schema="1"><File /></SurisanPackage>'
+          $manifest.DocumentElement.SetAttribute('version', $env:VERSION)
+          $manifest.DocumentElement.RemoveAll()
+          $manifest.DocumentElement.SetAttribute('schema','1')
+          $manifest.DocumentElement.SetAttribute('version',$env:VERSION)
+          $runtime = @('Turnero Surisan.exe','icono_surisan.ico','feriados-2026.txt') | ForEach-Object { Get-Item -LiteralPath (Join-Path $root $_) }
+          $runtime += @(Get-ChildItem "$root/lib/*.dll")
+          foreach ($file in $runtime) {
+            $node = $manifest.CreateElement('File')
+            $node.SetAttribute('name',$file.Name)
+            $node.SetAttribute('sha256',(Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash.ToLowerInvariant())
+            [void]$manifest.DocumentElement.AppendChild($node)
+          }
+          $manifest.Save((Join-Path $root 'paquete.xml'))
+          Compress-Archive Turnero_Surisan Turnero_Surisan_Actualizacion.zip
+          $compiler = "$env:WINDIR/Microsoft.NET/Framework64/v4.0.30319/csc.exe"
+          & $compiler /nologo /target:exe /out:InstalledSmoke.exe /reference:System.Core.dll /reference:System.Windows.Forms.dll /reference:System.Drawing.dll /reference:System.Xml.dll /reference:System.Xml.Linq.dll /reference:System.IO.Compression.dll /reference:System.IO.Compression.FileSystem.dll tests/InstalledSmoke.cs
+          if ($LASTEXITCODE -ne 0) { throw 'No compilan pruebas aisladas del ejecutable instalado' }
+      - name: Probar ZIP publicado como instalacion nueva y actualizacion
         shell: powershell
         run: |
           & ./tests/InstallerTests.ps1
           if ($LASTEXITCODE -ne 0) { throw 'Fallaron pruebas del instalador Surisan' }
-      - name: Crear paquete
-        shell: pwsh
-        run: |
-          if (Test-Path Turnero_Surisan/objetivos.xml) { throw 'No publicar datos comerciales' }
-          Compress-Archive Turnero_Surisan Turnero_Surisan_Actualizacion.zip
       - uses: actions/upload-artifact@v4
         with:
           name: Surisan-Objetivos
@@ -114,7 +132,12 @@ jobs:
             objetivo-general-pantalla.png
             objetivo-general-panel.png
           body: |
-            Surisan 1.3.0: nueva Agenda compartida copiada de App taller.
+            Surisan 1.3.1: corrección de instalación y actualización en otros equipos.
+            - Instala el programa ya compilado y probado; no usa Add-Type ni compila en la PC del usuario.
+            - Incluye todas las dependencias de PDF y Excel; verifica sus hashes antes de instalar.
+            - Detecta ZIP incompleto o mezclado sin modificar la versión activa.
+            - Probado sobre una instalación anterior y en una instalación limpia, ejecutando PDF/XLSX reales ficticios desde el programa instalado.
+            Conserva la Agenda de 1.3.0:
             - Carpeta por defecto separada: agenda nueva app/surisan.
             - Lista general, asesor opcional, registro de quién carga, estados y reprogramación.
             - Carga manual de clientes y vehículos, sin búsquedas ni bases DAT.

@@ -14,3 +14,8 @@ Carga manual de cliente/vehículo sin bases ni búsquedas. Asesor opcional, regi
 Permite editar, cancelar, reprogramar, consultar historial e imprimir con vista previa y altura ajustable.
 Rueda del mouse: filas; Shift + rueda: columnas.
 Los turnos de Surisan están separados de Autosur. No se modifican fórmulas ni historial de objetivos.
+
+Instalador 1.3.1: programa ya compilado; no compila en esta PC.
+Extraer el ZIP completo de actualizacion en una carpeta NUEVA. No usar Source code.
+Ejecutar Instalar Turnero Surisan.cmd. No hace falta desinstalar la version anterior.
+Conserva historial, objetivos y configuracion de Agenda. Detecta dependencias faltantes o alteradas.
